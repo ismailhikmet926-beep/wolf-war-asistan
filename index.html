@@ -1,1 +1,345 @@
 
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wolf War Asistan</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:#f1f5f9;font-family:Arial,sans-serif}
+header{background:#182b3b;padding:18px;text-align:center;border-bottom:2px solid #d49b35}
+h1{margin:0;color:#f5bd4f;font-size:25px}
+header p{margin:7px 0 0;color:#b8c6d3;font-size:13px}
+main{max-width:850px;margin:auto;padding:12px}
+.card{background:#1b2a38;border:1px solid #35495b;border-radius:12px;padding:15px;margin:12px 0}
+h2{font-size:18px;color:#f5bd4f;margin:0 0 13px}
+h3{font-size:15px;margin:8px 0;color:#dce8f3}
+input,select,textarea{width:100%;padding:11px;margin:5px 0 10px;border-radius:7px;border:1px solid #526779;background:#101c27;color:white}
+button{border:0;border-radius:7px;padding:11px 13px;margin:4px 2px;background:#d49b35;color:#111;font-weight:bold;cursor:pointer}
+button.secondary{background:#456078;color:white}
+button.danger{background:#a83e3e;color:white}
+button.green{background:#27845a;color:white}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.small{font-size:12px;color:#aebdca}
+.resource{background:#142331;padding:10px;border-radius:8px}
+.timer{font-size:19px;color:#78d6a4;font-weight:bold;margin:8px 0}
+.item{background:#142331;border-radius:8px;padding:10px;margin:8px 0}
+.status{color:#f5bd4f;font-size:13px}
+label{font-size:13px;color:#c6d3df}
+hr{border:0;border-top:1px solid #35495b;margin:14px 0}
+@media(max-width:480px){.grid{grid-template-columns:1fr}button{padding:10px}}
+</style>
+</head>
+<body>
+<header>
+<h1>🐺 WOLF WAR ASİSTAN</h1>
+<p>Kaynak • Birlik • Keşif • Saldırı • Savunma</p>
+</header>
+
+<main>
+<div class="card">
+<h2>👤 Oyuncu Bilgileri</h2>
+<label>Oyuncu adı</label>
+<input id="player" placeholder="Oyuncu adını yaz">
+<label>Karargâh seviyesi</label>
+<input id="hq" type="number" min="1" placeholder="Örn. 20">
+<label>Sunucu / İttifak</label>
+<input id="server" placeholder="Sunucu veya ittifak adı">
+<button onclick="saveProfile()">Bilgileri kaydet</button>
+</div>
+
+<div class="card">
+<h2>💎 Kaynak ve Kristal Takibi</h2>
+<div class="grid" id="resources"></div>
+<label>Düşük kaynak uyarı sınırı</label>
+<input id="threshold" type="number" value="100000">
+<button onclick="saveResources()">Kaynakları kaydet</button>
+<div id="resourceWarning" class="status"></div>
+</div>
+
+<div class="card">
+<h2>⚔️ Birlik Dönüş Sayaçları</h2>
+<p class="small">Birlikleri sefere gönderdiğinde süreyi başlat. Sayaçlar sayfa açıkken güncellenir.</p>
+<div id="marches"></div>
+</div>
+
+<div class="card">
+<h2>🏗️ İnşaat Sayacı</h2>
+<label>Yapı adı</label>
+<input id="buildName" placeholder="Örn. Karargâh">
+<label>Süre (dakika)</label>
+<input id="buildMinutes" type="number" placeholder="Dakika">
+<button onclick="startTimer('build')">İnşaatı başlat</button>
+<div id="buildTimer" class="timer">Başlatılmadı</div>
+</div>
+
+<div class="card">
+<h2>🔬 Araştırma Sayacı</h2>
+<label>Araştırma adı</label>
+<input id="researchName" placeholder="Örn. Birlik saldırısı">
+<label>Süre (dakika)</label>
+<input id="researchMinutes" type="number" placeholder="Dakika">
+<button onclick="startTimer('research')">Araştırmayı başlat</button>
+<div id="researchTimer" class="timer">Başlatılmadı</div>
+</div>
+
+<div class="card">
+<h2>🕵️ Keşif Kayıtları</h2>
+<label>Keşif hedefi</label>
+<input id="scoutTarget" placeholder="Oyuncu veya koordinat">
+<label>Gözlenen güç</label>
+<input id="scoutPower" placeholder="Örn. 25M">
+<label>Notlar</label>
+<textarea id="scoutNote" placeholder="Savunma, birlik, kaynak bilgisi..."></textarea>
+<button onclick="addScout()">Keşif kaydet</button>
+<div id="scoutList"></div>
+</div>
+
+<div class="card">
+<h2>🛡️ Saldırı / Savunma Planı</h2>
+<p class="small">Asistan öneri oluşturur. Gerçek oyun işlemini sen oyunda yaparsın.</p>
+<label>İşlem türü</label>
+<select id="actionType">
+<option value="Saldırı">Saldırı</option>
+<option value="Savunma">Savunma</option>
+<option value="Keşif">Keşif</option>
+</select>
+<label>Hedef / Açıklama</label>
+<textarea id="actionDetail" placeholder="Hedefi ve planı yaz"></textarea>
+<button onclick="createAction()">Öneri oluştur</button>
+<div id="actionList"></div>
+</div>
+
+<div class="card">
+<h2>📋 Günlük Görevler</h2>
+<div id="tasks"></div>
+<button onclick="addTask()">Görev ekle</button>
+<button class="secondary" onclick="resetTasks()">Günlük listeyi sıfırla</button>
+</div>
+
+<div class="card">
+<h2>🔔 Bildirimler</h2>
+<p class="small">Sayaçlar tamamlandığında, sayfa açık ve bildirim izni verilmişse bildirim gösterilir.</p>
+<button onclick="enableNotifications()">Bildirimleri aç</button>
+<div id="notificationStatus" class="small"></div>
+</div>
+
+<div class="card">
+<h2>💾 Veri Yönetimi</h2>
+<button class="secondary" onclick="exportData()">Yedek indir</button>
+<button class="secondary" onclick="document.getElementById('importFile').click()">Yedek yükle</button>
+<input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
+<button class="danger" onclick="clearAll()">Tüm verileri sil</button>
+<p class="small">Veriler bu cihazın tarayıcısında saklanır.</p>
+</div>
+
+<div class="card">
+<p class="small">⚠️ Bu uygulama bağımsız bir takip ve planlama aracıdır. Wolf War oyununa bağlanmaz; otomatik saldırı, savunma, keşif veya kaynak toplama yapmaz. Onay düğmeleri yalnızca plan kaydını onaylar.</p>
+</div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const defaults={
+resources:[
+{name:"Et",value:0},{name:"Odun",value:0},
+{name:"Taş",value:0},{name:"Su",value:0},
+{name:"Kristal",value:0}
+],
+marches:[null,null,null],
+timers:{build:null,research:null},
+scouts:[],actions:[],tasks:[
+"Ücretsiz günlük ödülleri al",
+"Günlük görevleri kontrol et",
+"İttifak yardımlarını kontrol et",
+"Kaynakları kontrol et",
+"Birlikleri kontrol et"
+],
+profile:{player:"",hq:"",server:""},
+threshold:100000
+};
+let data;
+try{data=JSON.parse(localStorage.getItem("wolfWarData"))||structuredClone(defaults)}
+catch(e){data=JSON.parse(JSON.stringify(defaults))}
+function save(){
+localStorage.setItem("wolfWarData",JSON.stringify(data));
+}
+function esc(s){
+return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function init(){
+$("player").value=data.profile.player||"";
+$("hq").value=data.profile.hq||"";
+$("server").value=data.profile.server||"";
+$("threshold").value=data.threshold||100000;
+renderResources();renderMarches();renderScouts();renderActions();renderTasks();
+updateTimers();
+}
+function saveProfile(){
+data.profile={player:$("player").value,hq:$("hq").value,server:$("server").value};
+save();alert("Oyuncu bilgileri kaydedildi.");
+}
+function renderResources(){
+$("resources").innerHTML=data.resources.map((r,i)=>`
+<div class="resource">
+<label>${r.name}</label>
+<input type="number" min="0" value="${r.value}" id="res${i}">
+</div>`).join("");
+}
+function saveResources(){
+data.resources.forEach((r,i)=>r.value=Math.max(0,Number($("res"+i).value)||0));
+data.threshold=Math.max(0,Number($("threshold").value)||0);
+save();checkResources();alert("Kaynaklar kaydedildi.");
+}
+function checkResources(){
+let low=data.resources.filter(r=>r.value<data.threshold);
+$("resourceWarning").textContent=low.length?
+"Düşük kaynak: "+low.map(r=>r.name).join(", "):
+"Kaynaklar belirlediğin sınırın üzerinde.";
+}
+function renderMarches(){
+$("marches").innerHTML=data.marches.map((m,i)=>`
+<div class="item">
+<h3>${i+1}. Birlik</h3>
+<label>Sefer hedefi</label>
+<input id="marchName${i}" placeholder="Hedef adı" value="${esc(m?.name||"")}">
+<label>Sefer süresi (dakika)</label>
+<input id="marchTime${i}" type="number" min="1" placeholder="Örn. 30">
+<div id="marchClock${i}" class="timer">Hazır</div>
+<button onclick="startMarch(${i})">Sefer sayacını başlat</button>
+<button class="secondary" onclick="stopMarch(${i})">Sıfırla</button>
+</div>`).join("");
+}
+function startMarch(i){
+let name=$("marchName"+i).value;
+let mins=Number($("marchTime"+i).value);
+if(!mins||mins<=0){alert("Geçerli bir dakika gir.");return}
+data.marches[i]={name, end:Date.now()+mins*60000, notified:false};
+save();updateTimers();
+}
+function stopMarch(i){
+data.marches[i]=null;save();renderMarches();
+}
+function startTimer(type){
+let name=$(type==="build"?"buildName":"researchName").value;
+let mins=Number($(type==="build"?"buildMinutes":"researchMinutes").value);
+if(!mins||mins<=0){alert("Geçerli bir dakika gir.");return}
+data.timers[type]={name,end:Date.now()+mins*60000,notified:false};
+save();updateTimers();
+}
+function formatTime(ms){
+if(ms<=0)return "Tamamlandı!";
+let s=Math.floor(ms/1000);
+let h=Math.floor(s/3600);s%=3600;
+let m=Math.floor(s/60);s%=60;
+return [h,m,s].map(n=>String(n).padStart(2,"0")).join(":");
+}
+function notify(title,message){
+if("Notification" in window && Notification.permission==="granted"){
+new Notification(title,{body:message});
+}
+}
+function updateTimers(){
+data.marches.forEach((m,i)=>{
+let el=$("marchClock"+i);if(!el)return;
+if(!m){el.textContent="Hazır";return}
+let left=m.end-Date.now();el.textContent=formatTime(left);
+if(left<=0&&!m.notified){
+m.notified=true;notify("Birlik dönüşü",`${i+1}. birlik geri döndü: ${m.name}`);
+save();
+}
+});
+["build","research"].forEach(type=>{
+let t=data.timers[type],el=$(type==="build"?"buildTimer":"researchTimer");
+if(!t){el.textContent="Başlatılmadı";return}
+let left=t.end-Date.now();el.textContent=esc(t.name)+" • "+formatTime(left);
+if(left<=0&&!t.notified){
+t.notified=true;notify("Sayaç tamamlandı",t.name+" tamamlandı.");save();
+}
+});
+}
+function addScout(){
+let target=$("scoutTarget").value.trim();
+if(!target){alert("Keşif hedefi yaz.");return}
+data.scouts.unshift({target,power:$("scoutPower").value,note:$("scoutNote").value,date:new Date().toLocaleString("tr-TR")});
+$("scoutTarget").value="";$("scoutPower").value="";$("scoutNote").value="";
+save();renderScouts();
+}
+function renderScouts(){
+$("scoutList").innerHTML=data.scouts.map((s,i)=>`
+<div class="item"><b>${esc(s.target)}</b>
+<div class="small">${esc(s.date)} • Güç: ${esc(s.power)}</div>
+<p>${esc(s.note)}</p>
+<button class="danger" onclick="deleteScout(${i})">Sil</button></div>`).join("")||'<p class="small">Henüz keşif kaydı yok.</p>';
+}
+function deleteScout(i){data.scouts.splice(i,1);save();renderScouts()}
+function createAction(){
+let type=$("actionType").value,detail=$("actionDetail").value.trim();
+if(!detail){alert("Açıklama yaz.");return}
+data.actions.unshift({type,detail,status:"Onay bekliyor",date:new Date().toLocaleString("tr-TR")});
+$("actionDetail").value="";save();renderActions();
+}
+function approveAction(i){
+if(!confirm("Bu planı onaylıyor musun? Bu işlem oyunda uygulanmaz."))return;
+data.actions[i].status="Kullanıcı onayladı";save();renderActions();
+}
+function rejectAction(i){
+data.actions[i].status="Reddedildi";save();renderActions();
+}
+function renderActions(){
+$("actionList").innerHTML=data.actions.map((a,i)=>`
+<div class="item"><b>${esc(a.type)}</b> — ${esc(a.detail)}
+<div class="small">${esc(a.date)}</div>
+<div class="status">Durum: ${esc(a.status)}</div>
+${a.status==="Onay bekliyor"?`
+<button class="green" onclick="approveAction(${i})">Onayla</button>
+<button class="danger" onclick="rejectAction(${i})">Reddet</button>`:""}
+</div>`).join("")||'<p class="small">Henüz plan yok.</p>';
+}
+function renderTasks(){
+$("tasks").innerHTML=data.tasks.map((t,i)=>`
+<div class="item"><label><input type="checkbox" style="width:auto;margin-right:8px" ${t.done?"checked":""} onchange="toggleTask(${i},this.checked)"> ${esc(t.text||t)}</label></div>`).join("");
+}
+function normalizeTasks(){
+data.tasks=data.tasks.map(t=>typeof t==="string"?{text:t,done:false}:t);
+}
+function toggleTask(i,v){normalizeTasks();data.tasks[i].done=v;save()}
+function addTask(){
+let t=prompt("Yeni görev:");
+if(t&&t.trim()){normalizeTasks();data.tasks.push({text:t.trim(),done:false});save();renderTasks()}
+}
+function resetTasks(){
+normalizeTasks();data.tasks.forEach(t=>t.done=false);save();renderTasks();
+}
+function enableNotifications(){
+if(!("Notification" in window)){alert("Bu tarayıcı bildirimleri desteklemiyor.");return}
+Notification.requestPermission().then(p=>{
+$("notificationStatus").textContent=p==="granted"?"Bildirim izni verildi.":"Bildirim izni verilmedi.";
+});
+}
+function exportData(){
+let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+let a=document.createElement("a");a.href=URL.createObjectURL(blob);
+a.download="wolf-war-yedek.json";a.click();URL.revokeObjectURL(a.href);
+}
+function importData(e){
+let file=e.target.files[0];if(!file)return;
+let reader=new FileReader();
+reader.onload=()=>{
+try{data=JSON.parse(reader.result);save();location.reload()}
+catch(err){alert("Yedek dosyası okunamadı.")}
+};
+reader.readAsText(file);
+}
+function clearAll(){
+if(!confirm("Bütün kayıtların silinsin mi? Bu işlem geri alınamaz."))return;
+localStorage.removeItem("wolfWarData");location.reload();
+}
+normalizeTasks();
+init();
+setInterval(updateTimers,1000);
+</script>
+</body>
+</html>
